@@ -1,0 +1,72 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project XuanGu.xcodeproj \
+            -scheme XuanGu \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Package unsigned IPA
+        if: success()
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/XuanGu.app Payload/
+          zip -qry XuanGu-unsigned.ipa Payload
+          ls -lh XuanGu-unsigned.ipa
+
+      - name: Upload IPA artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: XuanGu-unsigned-ipa
+          path: XuanGu-unsigned.ipa
+
+      - name: Publish release latest
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "选股看板 App 最新构建" --notes "未签名 IPA，用 Sideloadly + 自己的 Apple ID 安装。"
+          gh release upload latest XuanGu-unsigned.ipa --clobber
+
+      - name: Publish failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f build.log ]; then tail -c 60000 build.log > build-failure.log; else echo "no build log" > build-failure.log; fi
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "选股看板 App 构建日志" --notes "构建日志" || true
+          gh release upload latest build-failure.log --clobber || true

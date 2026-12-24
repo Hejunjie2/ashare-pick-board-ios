@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>选股看板 · 2026-12</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f1729; --card:#141e31; --card2:#18243a; --line:rgba(255,255,255,.08);
+  --text:#e8eef9; --sub:#8fa2bd; --dim:#66788f;
+  --up:#f2544b; --down:#2fbf71; --gold:#f5b942; --blue:#5b9dff; --violet:#9b8cff;
+  --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto;padding:0 12px}
+a{color:var(--blue)}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0b1220 70%,rgba(11,18,32,.86));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:520px;margin:0 auto;padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.5px}
+.top .sub{font-size:11px;color:var(--sub);margin-top:2px}
+.top-right{display:flex;align-items:center;gap:8px}
+.qstate{font-size:10.5px;padding:3px 8px;border-radius:999px;background:rgba(91,157,255,.12);color:var(--blue);white-space:nowrap;border:1px solid rgba(91,157,255,.25)}
+.qstate.warn{background:rgba(245,185,66,.12);color:var(--gold);border-color:rgba(245,185,66,.3)}
+.qstate.err{background:rgba(242,84,75,.12);color:var(--up);border-color:rgba(242,84,75,.3)}
+.iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.iconbtn:active{transform:scale(.95)}
+
+/* tabs */
+main{padding-top:12px}
+.tab{display:none}
+.tab.active{display:block}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(15,23,41,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.tabbtn{border:none;background:transparent;color:var(--dim);font-size:11.5px;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:10px;cursor:pointer;font-family:inherit}
+.tabbtn i{font-style:normal;font-size:17px;line-height:1}
+.tabbtn.active{color:var(--blue);background:rgba(91,157,255,.1)}
+
+/* generic */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px;margin-bottom:11px}
+.card.tight{padding:10px 12px}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 8px}
+.sec-title h2{margin:0;font-size:14px;font-weight:700;letter-spacing:.3px}
+.sec-title .hint{font-size:11px;color:var(--sub)}
+.muted{color:var(--sub)} .dim{color:var(--dim)}
+.up{color:var(--up)} .down{color:var(--down)} .gold{color:var(--gold)}
+.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid transparent;line-height:1.5;white-space:nowrap}
+.pill.red{background:rgba(242,84,75,.14);color:#ff8b83;border-color:rgba(242,84,75,.32)}
+.pill.green{background:rgba(47,191,113,.14);color:#6fdca3;border-color:rgba(47,191,113,.3)}
+.pill.gold{background:rgba(245,185,66,.14);color:var(--gold);border-color:rgba(245,185,66,.32)}
+.pill.blue{background:rgba(91,157,255,.14);color:#8fbcff;border-color:rgba(91,157,255,.3)}
+.pill.violet{background:rgba(155,140,255,.14);color:#b9aeff;border-color:rgba(155,140,255,.3)}
+.pill.gray{background:rgba(255,255,255,.06);color:var(--sub);border-color:var(--line)}
+.divider{height:1px;background:var(--line);margin:10px 0}
+
+/* asset card */
+.asset{background:linear-gradient(140deg,#172a4d 0%,#141e33 55%,#131c2e 100%);border:1px solid rgba(91,157,255,.22)}
+.asset .lbl{font-size:11.5px;color:var(--sub)}
+.asset .big{font-size:30px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums;margin:2px 0 2px}
+.asset .today{margin:2px 0 6px;font-size:12.5px;font-weight:700}
+.asset .today b{font-size:17px;font-weight:800;margin-left:4px;font-variant-numeric:tabular-nums}
+.asset .today span{font-size:12px;font-weight:600}
+.asset .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.asset .cell{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 9px}
+.asset .cell .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px}
+.asset .cell .k{font-size:10.5px;color:var(--sub)}
+
+/* alert list */
+.alerts{margin-bottom:11px}
+.alert{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:7px;font-size:12.5px}
+.alert.danger{border-color:rgba(242,84,75,.4);background:rgba(242,84,75,.1)}
+.alert.warn{border-color:rgba(245,185,66,.4);background:rgba(245,185,66,.08)}
+.alert.hot{border-color:rgba(242,84,75,.28);background:rgba(242,84,75,.06)}
+.alert.ok{border-color:var(--line);background:var(--card)}
+.alert .dot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:0 0 auto;background:var(--blue)}
+.alert.danger .dot,.alert.hot .dot{background:var(--up)}
+.alert.warn .dot{background:var(--gold)}
+.alert.ok .dot{background:var(--dim)}
+.alert b{color:var(--text)}
+
+/* candidate card */
+.cand{margin-bottom:11px}
+.cand-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cand-name{font-size:16px;font-weight:800;letter-spacing:.3px}
+.cand-code{font-size:11px;color:var(--dim);margin-left:5px;font-weight:500;letter-spacing:.2px}
+.cand-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.cand-px{text-align:right;flex:0 0 auto}
+.cand-px .p{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.cand-px .c{font-size:11px;font-variant-numeric:tabular-nums}
+.cand-mid{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.kv{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:11px;color:var(--sub);white-space:nowrap}
+.kv b{color:var(--text);font-weight:700;margin-left:3px;font-variant-numeric:tabular-nums}
+.cand-line{margin-top:8px;font-size:12px;padding:7px 9px;border-radius:10px;background:rgba(91,157,255,.08);border:1px solid rgba(91,157,255,.18);color:#cfe0ff}
+.cand-line.danger{background:rgba(242,84,75,.12);border-color:rgba(242,84,75,.35);color:#ffc7c3}
+.cand-line.warn{background:rgba(245,185,66,.1);border-color:rgba(245,185,66,.3);color:#ffe2a8}
+details.exp{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+details.exp summary{cursor:pointer;font-size:12px;color:var(--blue);list-style:none;outline:none}
+details.exp summary::-webkit-details-marker{display:none}
+details.exp summary::before{content:"＋ ";}
+details.exp[open] summary::before{content:"－ ";}
+.exp-body{margin-top:8px;font-size:12px;color:#c5d2e4}
+.exp-body .row{margin-bottom:6px}
+.exp-body .k{color:var(--sub);font-weight:700;margin-right:4px}
+.omin{margin-top:8px;font-size:11.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:5px}
+.omin span{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;padding:2px 6px;white-space:nowrap}
+.omin span.on{border-color:rgba(242,84,75,.5);color:#ff9a93}
+
+/* order rows */
+.otable{display:flex;flex-direction:column;gap:7px}
+.orow{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 10px}
+.orow.hit{border-color:rgba(242,84,75,.45);background:rgba(242,84,75,.07)}
+.orow.hit.gold-hit{border-color:rgba(245,185,66,.45);background:rgba(245,185,66,.07)}
+.orow .l1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.orow .k{font-size:12.5px;font-weight:700}
+.orow .k .trig{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:3px}
+.orow .l2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:var(--sub)}
+.orow .note{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.45}
+.markbtn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--sub);font-size:10.5px;padding:3px 8px;border-radius:99px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.markbtn.filled{background:rgba(47,191,113,.16);border-color:rgba(47,191,113,.4);color:#6fdca3}
+
+/* forms & misc */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:11px;padding:10px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.primary{background:linear-gradient(135deg,#3f7dfb,#5b9dff);color:#fff}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn:active{transform:scale(.98)}
+input,select{border:1px solid var(--line);background:#0d1627;color:var(--text);border-radius:10px;padding:9px 10px;font-size:13px;font-family:inherit;outline:none;min-width:0}
+input:focus,select:focus{border-color:rgba(91,157,255,.55)}
+.form-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:7px;margin-top:9px}
+.form-row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:9px}
+.advice{margin-bottom:10px}
+.advice .t{font-size:13px;font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.advice .msg{font-size:12.5px;color:#d2deef;line-height:1.55}
+.advice .msg b{color:#fff}
+.tl{position:relative;padding-left:16px}
+.tl::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.tlitem{position:relative;padding-bottom:12px}
+.tlitem::before{content:"";position:absolute;left:-14px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.tlitem .d{font-size:11px;color:var(--sub)}
+.tlitem .tt{font-size:13px;font-weight:700;margin-top:1px}
+.tlitem .tx{font-size:12px;color:var(--sub);margin-top:2px;line-height:1.5}
+.rej{font-size:11.5px;color:var(--sub);padding:7px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}
+.rej:last-child{border-bottom:none}
+.rej .nm{flex:0 0 84px;color:var(--text);font-weight:600}
+.rej .rs{flex:1}
+.rej .pe{flex:0 0 46px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.rules{font-size:12.5px}
+.rules .r{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.rules .r:last-child{border-bottom:none}
+.rules .rk{flex:0 0 128px;color:var(--text);font-weight:600}
+.rules .rv{flex:1;color:var(--sub)}
+.foot{font-size:11px;color:var(--dim);text-align:center;padding:10px 4px 26px;line-height:1.6}
+.copybar{display:flex;gap:8px;margin-top:10px}
+.copybar .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);background:#1d2c47;border:1px solid rgba(91,157,255,.4);color:#dce9ff;padding:8px 14px;border-radius:99px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* virtual portfolio */
+.vp-row{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.vp-row .nm{font-size:13.5px;font-weight:700}
+.vp-row .sub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.45}
+.vp-row .rt{text-align:right;flex:0 0 auto}
+.vp-row .rt .p{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.vp-trade{padding:7px 0;border-bottom:1px dashed var(--line);font-size:11.5px;color:var(--sub);line-height:1.5}
+.vp-trade:last-child{border-bottom:none}
+.vp-trade .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text);font-size:12.5px}
+.vp-note{font-size:11.5px;color:var(--sub);line-height:1.65}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1 id="hdrTitle">选股看板</h1>
+      <div class="sub" id="hdrSub">—</div>
+    </div>
+    <div class="top-right">
+      <span class="qstate" id="qState">行情加载中</span>
+      <button class="iconbtn" id="refreshBtn" title="刷新行情">↻</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="tab active" id="tab-overview"></section>
+  <section class="tab" id="tab-orders"></section>
+  <section class="tab" id="tab-positions"></section>
+  <section class="tab" id="tab-vport"></section>
+  <section class="tab" id="tab-advice"></section>
+  <div class="foot">仅供个人研究，不构成投资建议。行情来自公开接口可能延迟，买卖与挂单请以券商 App 为准。<br>不代下单 · 数据由月度/周度流程更新</div>
+</main>
+
+<nav class="tabbar">
+  <div class="tabbar-in">
+    <button class="tabbtn active" data-tab="overview"><i>◉</i>总览</button>
+    <button class="tabbtn" data-tab="orders"><i>⚑</i>条件单</button>
+    <button class="tabbtn" data-tab="positions"><i>◈</i>持仓</button>
+    <button class="tabbtn" data-tab="vport"><i>◎</i>虚拟仓</button>
+    <button class="tabbtn" data-tab="advice"><i>✦</i>建议</button>
+  </div>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 选股看板数据源 —— 由月度/周度流程生成
+ * 更新方式：改这里 → 重新发布
+ * 数据口径：月度选股 2026-12（生成 2026-12-20，信号截面 2026-12-01）；日线收盘截至 2026-12-22；实盘成交更新 2026-12-23
+ */
+window.BOARD = {
+  meta: {
+    title: "选股看板",
+    month: "2026-12",
+    updated: "2026-12-23 14:40",
+    reportDate: "2026-12-20",
+    signalPeriod: "2026-12-01",
+    dataThrough: "2026-12-22"
+  },
+
+  // 真实账户口径（2026-12-23，含新天绿能首批成交）
+  account: {
+    cash: 37604.25,
+    asOf: "2026-12-23",
+    note: "2026-12-23 用户实盘口径：现金 37,604.25 元；持仓 中兴通讯 1,700 股（成本 30.262）+ 新天绿能 700 股（摊薄成本显示 6.107，精确 6.1072，已含手续费）",
+    basePositions: [
+      { code: "sz000063", name: "中兴通讯", shares: 1700, cost: 30.262, kind: "长期底仓",
+        note: "明确长期持有、不轻易卖；周线信号 2026-12-21 截面 BUY 70（B-低振幅低波动，12-18 的 C-追高陷阱已解除），仅作风险提示，不给卖出指令。" },
+      { code: "sh600956", name: "新天绿能", shares: 700, cost: 6.1072, kind: "实盘持仓", fromFill: true, date: "2026-12-23",
+        note: "2026-12-23 首批成交 700 股 @6.10，券商摊薄成本显示 6.107（精确 6.1072，已含手续费；700×6.1072=4,275.04），占目标 1,300 股的 54%。按摊薄成本重算：止损 5.62 / 止盈 7.63（减 350 股）/ 二批加仓 ≤5.95 补 600 股。" }
+    ]
+  },
+
+  // 本月最终 4 只可执行候选 + 条件单
+  candidates: [
+    {
+      code: "sh605259", ts: "605259.SH", name: "绿田机械", rank: 1,
+      signal: 16.15, pe: 15.6, role: "核心", gap: "正",
+      gapNote: "PE 16/11/8（2026-28 预测），储能第二曲线几乎未定价",
+      action: "核心买入",
+      plan: { targetPct: 24, totalShares: 600, first: 300, add: 300, range: [15.35, 16.95] },
+      logic: "通机 + 高压清洗机 + 储能三曲线。2026Q3 营收 7.4 亿（+30.6%，提速）；通机 H1 收入 6.0 亿（+21.9%），年产 140 万台新厂区陆续投用；储能 H1 收入 0.32 亿（+214.99%），户用/便携储能切海外应急备电需求。",
+      gapDetail: "2026 是业绩低点（原材料涨价+汇率+研发致 Q3 净利 −24.9%）；机构预测 2026-28 净利 1.83/2.79/3.82 亿（−26%/+53%/+37%），对应 PE 16/11/8。市场按传统通机周期股定价，储能第二曲线几乎未定价——典型「好未来+低预期」。",
+      risk: "储能基数小（0.32 亿）待放量验证；汇率与原材料扰动毛利率；Q3 净利仍同比下滑，拐点需 2027 确认。",
+      orders: [
+        { id: "o605259-b1", kind: "建仓", op: "≤", trigger: 15.80, qty: 300, valid: "2026-12-31", note: "首批建仓 300 股（到价买入，不追高）" },
+        { id: "o605259-b2", kind: "加仓", op: "≤", trigger: 15.40, qty: 300, valid: "2026-12-31", note: "深回调补二批 300 股" },
+        { id: "o605259-sl", kind: "止损", op: "≤", trigger: 14.35, qty: "全部", valid: "长期有效", note: "硬止损 −8%（按参考均价 15.60）；成交后立即挂，跌破无条件清仓" },
+        { id: "o605259-tp", kind: "止盈", op: "≥", trigger: 19.50, qty: 300, valid: "长期有效", note: "浮盈 +25% 减半 300 股；剩余追踪止盈" }
+      ]
+    },
+    {
+      code: "sh600956", ts: "600956.SH", name: "新天绿能", rank: 2,
+      signal: 6.22, pe: 17.8, role: "核心", gap: "正",
+      gapNote: "盈利筑底 + 2027 燃机/储能投产 + 分红约 50% + 目标价 8.97（+44%）",
+      action: "核心买入",
+      plan: { targetPct: 20, totalShares: 1300, first: 700, add: 600, range: [5.91, 6.53] },
+      logic: "风电 + 天然气双主业。抚宁、北戴河、新乐 3 座燃机已开工（合计 2.88GW），2027 年底前陆续投产，气电协同再造增长极；储能累计备案 1,200MW/3,800MWh，双滦、沽源已并网试运行；光伏业务剥离、聚焦风电。",
+      gapDetail: "2026Q3 单季归母仅 0.21 亿（−85.9%）为全年谷底，市场已充分定价盈利承压；机构判断电价下行压力最大阶段已过、天然气毛差改善延续，A 股目标价约 8.97 元（对信号价 +44%）；约 50% 分红率。",
+      risk: "售气量下滑（9M26 −24.8%，全年或 −20%）、风电电价下行、燃机投产进度、采暖季气温。",
+      orders: [
+        { id: "o600956-b1", kind: "建仓", op: "≤", trigger: 6.10, qty: 700, valid: "2026-12-31", filled: true, fillNote: "2026-12-23 已成交 700 股 @6.10（成本 6.107）", note: "首批建仓 700 股 —— 已于 2026-12-23 成交" },
+        { id: "o600956-b2", kind: "加仓", op: "≤", trigger: 5.95, qty: 600, valid: "2026-12-31", note: "深回调补二批 600 股（累计 1,300 股）" },
+        { id: "o600956-sl", kind: "止损", op: "≤", trigger: 5.62, qty: "全部", valid: "长期有效", note: "硬止损 −8%（按实际成本 6.107：6.107×0.92=5.62，原 5.55 作废）；跌破无条件清仓" },
+        { id: "o600956-tp", kind: "止盈", op: "≥", trigger: 7.63, qty: 350, valid: "长期有效", note: "浮盈 +25% 减半 350 股（700 股的一半；6.107×1.25=7.63）；剩余追踪止盈" }
+      ]
+    },
+    {
+      code: "sh600796", ts: "600796.SH", name: "钱江生化", rank: 3,
+      signal: 4.42, pe: 26.7, role: "次要", gap: "正",
+      gapNote: "扣非 +29.86%、毛利率 27.6% 十年高位，营收下滑掩盖了真实改善",
+      action: "次要买入",
+      plan: { targetPct: 15, totalShares: 1400, first: 700, add: 700, range: [4.20, 4.64] },
+      logic: "水务环保（压舱石）+ 生物制造（新引擎）。赤霉酸产量全球第一，切入生物肥料形成「农药+肥料」双轮；「1225 战略」明确吸纳优质资产，RNA 生物农药、微生物制剂、工业水处理存外延布局需求；杭海新区污水项目部分产能试运行。",
+      gapDetail: "前三季营收 11.25 亿（−6.15%，剔除光耀热电出表同口径仅 −3%），但扣非净利 1.28 亿（+29.86%），毛利率稳定 27.6% 高位，管理费用 −18.88%、财务费用 −18.24%；单 Q3 扣非 +20.46%。真实改善未被营收下滑掩盖的价格充分定价。",
+      risk: "经营现金流 0.69 亿（−77.19%），回款承压（Q3 单季 0.64 亿已改善，盯 Q4 回款）；环保政策、生物农药竞争。",
+      orders: [
+        { id: "o600796-b1", kind: "建仓", op: "≤", trigger: 4.35, qty: 700, valid: "2026-12-31", note: "首批建仓 700 股" },
+        { id: "o600796-b2", kind: "加仓", op: "≤", trigger: 4.24, qty: 700, valid: "2026-12-31", note: "深回调补二批 700 股" },
+        { id: "o600796-sl", kind: "止损", op: "≤", trigger: 3.95, qty: "全部", valid: "长期有效", note: "硬止损 −8%（按参考均价 4.30）；跌破无条件清仓" },
+        { id: "o600796-tp", kind: "止盈", op: "≥", trigger: 5.37, qty: 700, valid: "长期有效", note: "浮盈 +25% 减半 700 股；剩余追踪止盈" }
+      ]
+    },
+    {
+      code: "sz002616", ts: "002616.SZ", name: "长青集团", rank: 4,
+      signal: 4.48, pe: 11.7, role: "防守", gap: "中性偏正",
+      gapNote: "现金流 +68.7%、PE 11.7 低估值；扣非仅 +6.3%",
+      action: "防守小仓",
+      plan: { targetPct: 10, totalShares: 900, first: 500, add: 400, range: [4.26, 4.70] },
+      logic: "生物质热电联产，「以热为主」契合「十五五」非电利用纳入可再生能源考核；零碳园区建设机遇；生物质碳汇方法学出台后单个 30MW 机组年减排 10–12 万吨，有望带来增量收益。",
+      gapDetail: "前三季归母 2.51 亿（+24.49%）主要来自信用减值转回（永城项目纳入补贴目录），扣非 +6.3% 温和；亮点是经营现金流 8.92 亿（+68.71%）、资产负债率降 9.68pct、财务费用 −34.63%。PE 11.7 低于一致预期 PE（2026 14.1 / 2027 12.6）。估值低+现金流改善，但弹性主要来自非经常性项目、碳汇未兑现，仅给「中性偏正」。",
+      risk: "扣非增速低、利润依赖减值转回；碳汇方法学落地时间不确定；生物质补贴回款节奏。",
+      orders: [
+        { id: "o002616-b1", kind: "建仓", op: "≤", trigger: 4.40, qty: 500, valid: "2026-12-31", note: "首批建仓 500 股" },
+        { id: "o002616-b2", kind: "加仓", op: "≤", trigger: 4.30, qty: 400, valid: "2026-12-31", note: "深回调补二批 400 股" },
+        { id: "o002616-sl", kind: "止损", op: "≤", trigger: 4.01, qty: "全部", valid: "长期有效", note: "硬止损 −8%（按参考均价 4.36）；跌破无条件清仓" },
+        { id: "o002616-tp", kind: "止盈", op: "≥", trigger: 5.44, qty: 450, valid: "长期有效", note: "浮盈 +25% 减半 450 股；剩余追踪止盈" }
+      ]
+    }
+  ],
+
+  // 被剔除标的（便于日后复审）
+  rejected: [
+    { name: "奥普科技", code: "603551", pe: "13.0", reason: "Q3 净利 −47%、现金流 −88%，价值陷阱（上月为中性偏正，本月降级）" },
+    { name: "昊海生科", code: "688366", pe: "56.0", reason: "净利 −46.5%，医美竞争+玻尿酸降价，PE 偏高" },
+    { name: "珠海港", code: "000507", pe: "22.4", reason: "Q3 净利 −68.9%，未来逻辑不锐利" },
+    { name: "通用股份", code: "601500", pe: "21.2", reason: "前三季扣非 +52% 但 Q3 −94%，原料传导不足" },
+    { name: "武汉控股", code: "600168", pe: "23.4", reason: "净利 +91% 主要靠降财务费用（非经营性），营收 −10.6%" },
+    { name: "三角轮胎", code: "601163", pe: "14.5", reason: "净利 −45.8%、Q3 −89.5%，成本挤压" },
+    { name: "秀强股份", code: "300160", pe: "28.2", reason: "净利 −51.9%、Q3 −42.5%，PE 偏高" },
+    { name: "中油工程", code: "600339", pe: "26.7", reason: "净利 −45.5%，订单破千亿但利润率薄" },
+    { name: "音飞储存", code: "603066", pe: "23.1", reason: "净利靠投资收益，扣非 −8.7%" },
+    { name: "五矿资本", code: "600390", pe: "26.9", reason: "前三季 +37.5% 但 Q3 单季亏损" },
+    { name: "氯碱化工", code: "600618", pe: "13.6", reason: "净利 −26.8%、Q3 −55.4%" },
+    { name: "亚太科技", code: "002540", pe: "20.6", reason: "营收 +24% 但净利 −52%（铝价+欧洲子公司拖累）" },
+    { name: "湖南海利", code: "600731", pe: "18.7", reason: "净利 −49.9%，农药价格承压" },
+    { name: "江盐集团", code: "601065", pe: "40.0", reason: "净利 −79.1%、Q3 亏损，PE 40 偏高" },
+    { name: "友发集团", code: "601686", pe: "17.0", reason: "净利 −60.7%、Q3 亏损，毛利率 2.6%" },
+    { name: "中国银河", code: "601881", pe: "9.5", reason: "净利 +0.52% 属 β 品种，无强 α 催化" },
+    { name: "菲达环保", code: "600526", pe: "11.9", reason: "数据不足，暂不推荐（近 6 月无可靠三季报细节）" },
+    { name: "福恩股份", code: "001312", pe: "16.0", reason: "数据不足，暂不推荐" },
+    { name: "中铁特货", code: "001213", pe: "53.7", reason: "数据不足，暂不推荐" },
+    { name: "罗普斯金", code: "002333", pe: "92.7", reason: "PE>80，关卡1 排雷剔除" },
+    { name: "晋西车轴", code: "600495", pe: "120.1", reason: "PE>80，关卡1 排雷剔除" },
+    { name: "成大生物", code: "688739", pe: "118.8", reason: "PE>80，关卡1 排雷剔除" },
+    { name: "金隅冀东", code: "000401", pe: "−5.8", reason: "PE<0 亏损，关卡1 排雷剔除" },
+    { name: "东方生物", code: "688298", pe: "−4.8", reason: "PE<0 亏损，关卡1 排雷剔除" },
+    { name: "腾达建设", code: "600512", pe: "−47.6", reason: "PE<0 亏损，关卡1 排雷剔除" },
+    { name: "奥翔药业", code: "603229", pe: "−1172.9", reason: "PE<0 亏损，关卡1 排雷剔除" }
+  ],
+
+  // 诊断 / 报告时间线
+  timeline: [
+    { date: "2026-12-23", tag: "实盘成交",
+      title: "新天绿能首批建仓 700 股 @6.10（成本 6.107）",
+      text: "账户现金 41,876 → 37,604.25（用户实盘余额）；按摊薄成本重算条件单：止损 5.62（原 5.55）、止盈 7.63 减 350 股（原 7.54 减 650）；二批加仓 ≤5.95 补 600 股不变。" },
+    { date: "2026-12-23", tag: "口径更新",
+      title: "实盘指南第 4 节改周线 W 口径",
+      text: "每周诊断命令由 --period M 改为 --period W，并前置「先重导 feat_W.csv」；周度自动化改为仅异常触发才发邮件。" },
+    { date: "2026-12-20", tag: "月度选股",
+      title: "2026-12 月度模型运行",
+      text: "全市场 5,031 只 → BUY 593 → Top30 三关过滤 → 最终 4 只：绿田机械、新天绿能、钱江生化、长青集团。虚拟仓净值 49,950（累计 −0.10%）、本月 0 笔交易。" }
+  ],
+
+  rules: [
+    { k: "浮亏 ≤ −8%", v: "无条件清仓（硬止损，成交后立即挂）" },
+    { k: "触发规则 C 追高陷阱", v: "减仓 / 清仓" },
+    { k: "浮盈 ≥ 25%", v: "卖一半，剩余按成本上移 10% 追踪" },
+    { k: "信号降级为 AVOID", v: "卖出" },
+    { k: "波动率/振幅跃升到前 20%", v: "止盈" },
+    { k: "涨破信号价 +5%", v: "放弃第二批，不追高" }
+  ]
+};
+
+</script>
+<script>
+/* VPORT_DATA_START */
+window.BOARD.vport = {
+  "initial": 50000.0,
+  "cash": 7824.0,
+  "lastRun": "2026-12-23",
+  "signalDate": "2026-12-21",
+  "period": "W",
+  "cycle": 4,
+  "equity": 49816.0,
+  "positions": [
+    {
+      "code": "sz002333",
+      "ts": "002333.SZ",
+      "name": "罗普斯金",
+      "shares": 1100,
+      "cost": 4.48,
+      "px0": 4.48,
+      "score": 96.0,
+      "signals": [
+        "A-小盘放量",
+        "B-低振幅低波动"
+      ],
+      "reason": "小规模放量,但价格未在低位(规则A部分);20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sz000401",
+      "ts": "000401.SZ",
+      "name": "金隅冀东",
+      "shares": 1700,
+      "cost": 2.79,
+      "px0": 2.79,
+      "score": 93.0,
+      "signals": [
+        "A-小盘低位放量",
+        "B-低波动单项"
+      ],
+      "reason": "规模后20%+放量前20%+价在MA20下方(规则A完整命中);20日超跌,符合反转增强;振幅或波动率单项偏低",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh688298",
+      "ts": "688298.SH",
+      "name": "东方生物",
+      "shares": 300,
+      "cost": 15.52,
+      "px0": 15.52,
+      "score": 93.0,
+      "signals": [
+        "A-小盘放量",
+        "B-低振幅低波动"
+      ],
+      "reason": "小规模放量,但价格未在低位(规则A部分);20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号)",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh600512",
+      "ts": "600512.SH",
+      "name": "腾达建设",
+      "shares": 3000,
+      "cost": 1.65,
+      "px0": 1.65,
+      "score": 93.0,
+      "signals": [
+        "A-小盘低位放量",
+        "B-低波动单项"
+      ],
+      "reason": "规模后20%+放量前20%+价在MA20下方(规则A完整命中);20日超跌,符合反转增强;振幅或波动率单项偏低",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sz000507",
+      "ts": "000507.SZ",
+      "name": "珠海港",
+      "shares": 900,
+      "cost": 4.41,
+      "px0": 4.41,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh600495",
+      "ts": "600495.SH",
+      "name": "晋西车轴",
+      "shares": 1100,
+      "cost": 3.73,
+      "px0": 3.73,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh600796",
+      "ts": "600796.SH",
+      "name": "钱江生化",
+      "shares": 900,
+      "cost": 4.42,
+      "px0": 4.42,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh600956",
+      "ts": "600956.SH",
+      "name": "新天绿能",
+      "shares": 600,
+      "cost": 6.22,
+      "px0": 6.22,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh688366",
+      "ts": "688366.SH",
+      "name": "昊海生科",
+      "shares": 100,
+      "cost": 26.73,
+      "px0": 26.73,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-01"
+    },
+    {
+      "code": "sh603639",
+      "ts": "603639.SH",
+      "name": "海利尔",
+      "shares": 100,
+      "cost": 8.47,
+      "px0": 8.47,
+      "score": 91.0,
+      "signals": [
+        "A-小盘放量",
+        "B-低振幅低波动"
+      ],
+      "reason": "小规模放量,但价格未在低位(规则A部分);振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-21"
+    },
+    {
+      "code": "sz002393",
+      "ts": "002393.SZ",
+      "name": "力生制药",
+      "shares": 100,
+      "cost": 11.62,
+      "px0": 11.62,
+      "score": 91.0,
+      "signals": [
+        "A-小盘放量",
+        "B-低振幅低波动"
+      ],
+      "reason": "小规模放量,但价格未在低位(规则A部分);振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-21"
+    },
+    {
+      "code": "sh600917",
+      "ts": "600917.SH",
+      "name": "重庆燃气",
+      "shares": 200,
+      "cost": 4.2,
+      "px0": 4.2,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-21"
+    },
+    {
+      "code": "sz001213",
+      "ts": "001213.SZ",
+      "name": "中铁特货",
+      "shares": 300,
+      "cost": 3.33,
+      "px0": 3.33,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-21"
+    },
+    {
+      "code": "sh600195",
+      "ts": "600195.SH",
+      "name": "中牧股份",
+      "shares": 100,
+      "cost": 5.64,
+      "px0": 5.64,
+      "score": 78.0,
+      "signals": [
+        "B-低振幅低波动"
+      ],
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "entryDate": "2026-12-21"
+    }
+  ],
+  "trades": [
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "罗普斯金",
+      "code": "002333.SZ",
+      "shares": 1100,
+      "price": 4.48,
+      "pnl": 0,
+      "reason": "小规模放量,但价格未在低位(规则A部分);20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "金隅冀东",
+      "code": "000401.SZ",
+      "shares": 1700,
+      "price": 2.79,
+      "pnl": 0,
+      "reason": "规模后20%+放量前20%+价在MA20下方(规则A完整命中);20日超跌,符合反转增强;振幅或波动率单项偏低",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "东方生物",
+      "code": "688298.SH",
+      "shares": 300,
+      "price": 15.52,
+      "pnl": 0,
+      "reason": "小规模放量,但价格未在低位(规则A部分);20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号)",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "腾达建设",
+      "code": "600512.SH",
+      "shares": 3000,
+      "price": 1.65,
+      "pnl": 0,
+      "reason": "规模后20%+放量前20%+价在MA20下方(规则A完整命中);20日超跌,符合反转增强;振幅或波动率单项偏低",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "珠海港",
+      "code": "000507.SZ",
+      "shares": 900,
+      "price": 4.41,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "晋西车轴",
+      "code": "600495.SH",
+      "shares": 1100,
+      "price": 3.73,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "钱江生化",
+      "code": "600796.SH",
+      "shares": 900,
+      "price": 4.42,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "新天绿能",
+      "code": "600956.SH",
+      "shares": 600,
+      "price": 6.22,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "奥普科技",
+      "code": "603551.SH",
+      "shares": 400,
+      "price": 8.4,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-20",
+      "action": "BUY",
+      "name": "昊海生科",
+      "code": "688366.SH",
+      "shares": 100,
+      "price": 26.73,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "SELL",
+      "name": "奥普科技",
+      "code": "603551.SH",
+      "shares": 400,
+      "price": 8.52,
+      "pnl": 38.0,
+      "reason": "触发规则C追高陷阱, 纪律卖出",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "BUY",
+      "name": "海利尔",
+      "code": "603639.SH",
+      "shares": 100,
+      "price": 8.47,
+      "pnl": 0,
+      "reason": "小规模放量,但价格未在低位(规则A部分);振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "BUY",
+      "name": "力生制药",
+      "code": "002393.SZ",
+      "shares": 100,
+      "price": 11.62,
+      "pnl": 0,
+      "reason": "小规模放量,但价格未在低位(规则A部分);振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "BUY",
+      "name": "重庆燃气",
+      "code": "600917.SH",
+      "shares": 200,
+      "price": 4.2,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "BUY",
+      "name": "中铁特货",
+      "code": "001213.SZ",
+      "shares": 300,
+      "price": 3.33,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    },
+    {
+      "date": "2026-12-23",
+      "action": "BUY",
+      "name": "中牧股份",
+      "code": "600195.SH",
+      "shares": 100,
+      "price": 5.64,
+      "pnl": 0,
+      "reason": "20日超跌,符合反转增强;振幅+波动率双低(规则B,历史最稳健信号);未大幅偏离MA60,趋势中性",
+      "source": "rule"
+    }
+  ],
+  "equityHistory": [
+    {
+      "date": "2026-12-20",
+      "signalDate": "2026-12-01",
+      "equity": 49950.0,
+      "cash": 8858.0,
+      "mv": 41092.0,
+      "n": 10
+    },
+    {
+      "date": "2026-12-23",
+      "signalDate": "2026-12-21",
+      "equity": 49816.0,
+      "cash": 7824.0,
+      "mv": 41992.0,
+      "n": 14
+    }
+  ]
+};
+/* VPORT_DATA_END */
+</script>
+<script>
+(function(){
+  "use strict";
+  const B = window.BOARD;
+  const CODES = (function () {
+    const set = [];
+    const add = c => { if (c && set.indexOf(c) < 0) set.push(c); };
+    (B.candidates || []).forEach(c => add(c.code));
+    (B.account.basePositions || []).forEach(p => add(p.code));
+    if (B.vport) (B.vport.positions || []).forEach(p => add(p.code));
+    return set;
+  })();
+  const FALLBACK = (function () {
+    const m = { sh605259:16.49, sh600956:6.16, sh600796:4.48, sz002616:4.50, sz000063:27.96 };
+    if (B.vport) (B.vport.positions || []).forEach(p => { if (m[p.code] == null) m[p.code] = p.px0 || p.cost; });
+    return m;
+  })();
+  const money2 = n => (n == null || isNaN(n)) ? "--" : Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const LS_FILLS = "sb_fills_v1", LS_ORDERS = "sb_orders_v1", LS_CASH = "sb_cash_v1";
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  const num = (n, d) => (n == null || isNaN(n)) ? "--" : Number(n).toFixed(d == null ? 2 : d);
+  const money = n => (n == null || isNaN(n)) ? "--" : Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 });
+  const pct = n => (n == null || isNaN(n)) ? "--" : (n > 0 ? "+" : "") + Number(n).toFixed(2) + "%";
+  const cls = n => n > 0 ? "up" : (n < 0 ? "down" : "");
+
+  let quotes = {};      // code -> {price, prev, pct, time}
+  let qState = "loading"; // loading | live | fallback
+  let qTime = "";
+
+  const store = {
+    get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  let fills = store.get(LS_FILLS, []);            // [{id,code,name,shares,cost,date}]
+  let orderMarks = store.get(LS_ORDERS, {});      // {orderId: true}
+  let cash = store.get(LS_CASH, B.account.cash);
+
+  function price(code) {
+    if (quotes[code] && quotes[code].price) return quotes[code].price;
+    return FALLBACK[code] || null;
+  }
+  function quoteInfo(code) { return quotes[code] || null; }
+
+  // ---------- quotes ----------
+  async function fetchQuotes() {
+    $("#qState").textContent = "行情刷新中";
+    try {
+      const res = await fetch("https://qt.gtimg.cn/q=" + CODES.join(","), { cache: "no-store" });
+      const buf = await res.arrayBuffer();
+      const text = new TextDecoder("gbk").decode(buf);
+      const re = /v_(\w+)="([^"]*)"/g; let m, got = 0;
+      const tmp = {};
+      while ((m = re.exec(text)) !== null) {
+        const code = m[1], p = m[2].split("~");
+        if (p.length < 49) continue;
+        const px = parseFloat(p[3]);
+        tmp[code] = {
+          name: p[1], price: px > 0 ? px : parseFloat(p[4]),
+          prev: parseFloat(p[4]), pct: parseFloat(p[32]),
+          time: p[30] || "", pe: p[39] || "", date: (p[30] || "").slice(0, 8)
+        };
+        got++;
+      }
+      if (!got) throw new Error("no data");
+      quotes = tmp; qState = "live";
+      const t0 = (quotes[CODES[0]] || {}).time || "";
+      qTime = (t0.length >= 14) ? t0.slice(8,10) + ":" + t0.slice(10,12) + ":" + t0.slice(12,14) : "";
+      $("#qState").textContent = "实时 " + qTime; $("#qState").className = "qstate";
+    } catch (e) {
+      quotes = {}; qState = "fallback";
+      $("#qState").textContent = "收盘 " + (B.meta.dataThrough || ""); $("#qState").className = "qstate warn";
+    }
+    renderAll();
+  }
+
+  // ---------- state helpers ----------
+  function orderHit(o, px) {
+    if (px == null) return false;
+    return o.kind === "止盈" ? px >= o.trigger : px <= o.trigger;
+  }
+  function orderStateOf(o, px) {
+    if (orderMarks[o.id] || o.filled) return { text: "已成交", cls: "pill green", hit: false, done: true };
+    if (px == null) return { text: "待行情", cls: "pill gray", hit: false };
+    const hit = orderHit(o, px);
+    if (!hit) return { text: "等待", cls: "pill gray", hit: false };
+    if (o.kind === "止盈") return { text: "已到价 · 应已触发止盈", cls: "pill gold", hit: true, gold: true };
+    if (o.kind === "止损") return { text: "已触发 · 应已止损", cls: "pill red", hit: true };
+    return { text: "已到价 · 可执行" + o.kind, cls: "pill red", hit: true };
+  }
+  function gapText(o, px) {
+    if (px == null) return "";
+    if (o.filled) return o.fillNote || "已成交";
+    if (orderMarks[o.id]) return "已标记成交";
+    const hit = orderHit(o, px);
+    if (hit) return "现价 " + num(px) + " 已越过触发价";
+    const diff = (o.trigger / px - 1) * 100;
+    return "距触发 " + (diff > 0 ? "还要涨 " : "还需跌 ") + Math.abs(diff).toFixed(2) + "%";
+  }
+
+  // ---------- portfolio ----------
+  function holdings() {
+    const base = B.account.basePositions || [];
+    const map = {}, order = [];
+    function slot(code, name) {
+      if (!map[code]) { map[code] = { code: code, name: name, shares: 0, costAmt: 0, kind: "自记成交", note: "", date: "", isFill: true, ids: [] }; order.push(code); }
+      return map[code];
+    }
+    base.forEach(p => {
+      const s = slot(p.code, p.name);
+      s.name = p.name; s.kind = p.kind; s.note = p.note || ""; s.date = p.date || ""; s.isFill = false;
+      s.shares += p.shares; s.costAmt += p.shares * p.cost; s.fromFill = !!p.fromFill;
+    });
+    fills.forEach(f => {
+      // 数据里已登记的同笔成交（fromFill 底仓）不再重复计入本机自记
+      const dup = base.some(p => p.fromFill && p.code === f.code && p.shares === f.shares && Math.abs(p.cost - f.cost) < 0.02 && (f.side || "BUY") === "BUY");
+      if (dup) return;
+      const s = slot(f.code, f.name);
+      if (f.side === "SELL") { s.shares -= f.shares; }
+      else { s.shares += f.shares; s.costAmt += f.shares * f.cost; if (f.date && f.date > (s.date || "")) s.date = f.date; }
+      s.ids.push(f.id);
+    });
+    const list = [];
+    order.forEach(code => {
+      const s = map[code];
+      if (s.shares <= 0) return;
+      list.push({ kind: s.kind, code: s.code, name: s.name, shares: s.shares, cost: s.costAmt / s.shares, px: price(s.code), note: s.note, date: s.date, isFill: s.isFill, ids: s.ids });
+    });
+    return list;
+  }
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  // 记录成交后自动把对应条件单标为已成交（买入→建仓/加仓，卖出→止损/止盈，取触发价最接近的一张）
+  function autoMarkOrder(code, side, price) {
+    const c = B.candidates.find(x => x.code === code);
+    if (!c) return null;
+    const kinds = side === "SELL" ? ["止损", "止盈"] : ["建仓", "加仓"];
+    const undone = c.orders.filter(o => kinds.indexOf(o.kind) >= 0 && !o.filled && !orderMarks[o.id]);
+    if (!undone.length) return null;
+    undone.sort((a, b) => Math.abs(a.trigger - price) - Math.abs(b.trigger - price));
+    const o = undone[0];
+    orderMarks[o.id] = true; store.set(LS_ORDERS, orderMarks);
+    return o;
+  }
+  function heldOf(code) {
+    let shares = 0, amt = 0;
+    holdings().forEach(h => { if (h.code === code) { shares += h.shares; amt += h.shares * h.cost; } });
+    return shares > 0 ? { shares: shares, cost: amt / shares } : null;
+  }
+  function totals() {
+    let mv = 0, cost = 0;
+    holdings().forEach(h => { const px = h.px || h.cost; mv += h.shares * px; cost += h.shares * h.cost; });
+    return { mv: mv, cost: cost, pnl: mv - cost, total: mv + cash, cash: cash };
+  }
+  // 当日盈亏：持仓股数 ×（现价 − 昨收）；当日新买入的仓位以成本价代替昨收（券商口径）；分母=昨日总资产（昨收市值+现金）
+  function todayPnl() {
+    let pnl = 0, base = 0, ok = 0;
+    const today = todayStr();
+    (B.account.basePositions || []).forEach(p => {
+      const q = quoteInfo(p.code);
+      if (!q || !q.price) return;
+      const boughtToday = p.date && q.date && p.date.replace(/-/g, "") === q.date;
+      if (boughtToday) { pnl += p.shares * (q.price - p.cost); base += p.shares * p.cost; }
+      else if (q.prev) { pnl += p.shares * (q.price - q.prev); base += p.shares * q.prev; }
+      else return;
+      ok++;
+    });
+    fills.forEach(f => {
+      const dup = (B.account.basePositions || []).some(p => p.fromFill && p.code === f.code && p.shares === f.shares && Math.abs(p.cost - f.cost) < 0.02 && (f.side || "BUY") === "BUY");
+      if (dup || f.side === "SELL") return;
+      const q = quoteInfo(f.code);
+      if (!q || !q.price) return;
+      const fd = (f.date || today).replace(/-/g, "");
+      if (q.date && fd === q.date) { pnl += f.shares * (q.price - f.cost); base += f.shares * f.cost; }
+      else if (q.prev) { pnl += f.shares * (q.price - q.prev); base += f.shares * q.prev; }
+      else return;
+      ok++;
+    });
+    if (!ok) return null;
+    const denom = base + cash;
+    return { pnl: pnl, rate: denom > 0 ? pnl / denom * 100 : null, covered: ok };
+  }
+
+  // ---------- advice engine ----------
+  function adviceOf(c, px) {
+    const build = c.orders.find(o => o.kind === "建仓"), add = c.orders.find(o => o.kind === "加仓");
+    const stop = c.orders.find(o => o.kind === "止损"), tp = c.orders.find(o => o.kind === "止盈");
+    const lo = c.plan.range[0], hi = c.plan.range[1];
+    if (px == null) return { lv: "ok", msg: "行情未获取，暂无法判定。" };
+    const held = heldOf(c.code);
+    if (held) {
+      const p = (px / held.cost - 1) * 100;
+      if (px <= stop.trigger) return { lv: "danger", msg: "已持有 " + held.shares + " 股（成本 " + num(held.cost, 3) + "），现价 " + num(px) + " 跌破硬止损 " + num(stop.trigger) + "：按纪律<b>无条件清仓</b>，不补仓、不摊平。" };
+      if (px >= tp.trigger) return { lv: "warn", msg: "已持有 " + held.shares + " 股（成本 " + num(held.cost, 3) + "），现价 " + num(px) + " 已达止盈价 " + num(tp.trigger) + "：<b>卖出一半（" + tp.qty + " 股）</b>，剩余按成本上移 10% 追踪。" };
+      if (px <= add.trigger) return { lv: "hot", hold: true, msg: "已持有 " + held.shares + " 股（成本 " + num(held.cost, 3) + "），现价 " + num(px) + " 到<b>二批加仓价 " + num(add.trigger) + "</b>：可执行 " + add.qty + " 股；成交后按新均价重算止损。" };
+      return { lv: "ok", hold: true, msg: "已持有 " + held.shares + " 股 · 成本 " + num(held.cost, 3) + " · 浮动 <b class=\"" + cls(p) + "\">" + pct(p) + "</b>：未到加仓/止损/止盈价（加仓 ≤" + num(add.trigger) + " · 止损 ≤" + num(stop.trigger) + " · 止盈 ≥" + num(tp.trigger) + "），持有等待。" };
+    }
+    if (px <= stop.trigger) return { lv: "danger", msg: "现价 " + num(px) + " 已跌破硬止损 " + num(stop.trigger) + "：按纪律<b>无条件清仓</b>，不补仓、不摊平；跌停卖不出就次日继续挂。" };
+    if (px >= tp.trigger) return { lv: "warn", msg: "现价 " + num(px) + " 已达止盈价 " + num(tp.trigger) + "：<b>卖出一半（" + tp.qty + " 股）</b>，剩余按成本上移 10% 追踪。" };
+    if (px <= add.trigger) return { lv: "hot", msg: "现价 " + num(px) + " 已到<b>二批加仓价 " + num(add.trigger) + "</b>：若首批已成交，可执行 " + add.qty + " 股；成交后按实际均价重算止损。" };
+    if (px <= build.trigger) return { lv: "hot", msg: "现价 " + num(px) + " 已到<b>首批建仓价 " + num(build.trigger) + "</b>：可买 " + build.qty + " 股（前提：非大盘单边暴跌日，且价格在买入区间 " + num(lo) + "–" + num(hi) + "）。" };
+    if (px > c.signal * 1.05) return { lv: "ok", msg: "现价 " + num(px) + " 高于信号价 5%（>" + num(c.signal * 1.05) + "）：已超买入区间上限，<b>放弃 / 不追</b>。" };
+    return { lv: "ok", msg: "现价 " + num(px) + "，高于首批建仓价 " + num(build.trigger) + "（还需跌 " + ((1 - build.trigger / px) * 100).toFixed(1) + "% 到价）：<b>还没到价，等回调</b>，不追高。" };
+  }
+
+  function allAlerts() {
+    const out = [];
+    B.candidates.forEach(c => {
+      const px = price(c.code);
+      c.orders.forEach(o => {
+        const done = orderMarks[o.id];
+        if (done || o.filled || px == null || !orderHit(o, px)) return;
+        if (o.kind === "止损") out.push({ lv: "danger", text: c.name + " 跌破止损 " + num(o.trigger) + "，应清仓全部" });
+        else if (o.kind === "止盈") out.push({ lv: "warn", text: c.name + " 达到止盈 " + num(o.trigger) + "，应减半 " + o.qty + " 股" });
+        else out.push({ lv: "hot", text: c.name + " 到" + o.kind + "价 " + num(o.trigger) + "（" + o.qty + " 股）" });
+      });
+    });
+    return out;
+  }
+
+  // ---------- render ----------
+  function renderHeader() {
+    $("#hdrSub").textContent = "月度选股 " + B.meta.month + " · 信号截面 " + B.meta.signalPeriod + " · 数据截至 " + B.meta.dataThrough;
+  }
+
+  function renderOverview() {
+    const t = totals();
+    const tp = todayPnl();
+    let html = "";
+
+    // 资产
+    html += '<div class="card asset">' +
+      '<div class="lbl">总资产（现金 + 持仓市值）</div>' +
+      '<div class="big num">¥' + money(t.total) + '</div>' +
+      '<div class="today ' + (tp ? cls(tp.pnl) : 'dim') + '">今日盈亏' +
+        (tp ? '<b class="num">' + (tp.pnl >= 0 ? "+" : "") + money2(tp.pnl) + '</b><span class="num">（' + pct(tp.rate) + '）</span>'
+            : '<b class="num">--</b><span>（行情未取到）</span>') +
+      '</div>' +
+      '<div class="lbl">持仓浮动盈亏 <span class="num ' + cls(t.pnl) + '">' + (t.pnl >= 0 ? "+" : "") + money(t.pnl) + '</span>' +
+      '　·　成本 ¥' + money(t.cost) + '</div>' +
+      '<div class="row">' +
+        '<div class="cell"><div class="k">现金</div><div class="v num">' + money(t.cash) + '</div></div>' +
+        '<div class="cell"><div class="k">持仓市值</div><div class="v num">' + money(t.mv) + '</div></div>' +
+        '<div class="cell"><div class="k">持仓数</div><div class="v num">' + holdings().length + ' 只</div></div>' +
+      '</div></div>';
+
+    // 预警
+    const al = allAlerts();
+    html += '<div class="alerts">';
+    if (qState === "loading") html += '<div class="alert ok"><span class="dot"></span><div>行情加载中…</div></div>';
+    else if (!al.length) html += '<div class="alert ok"><span class="dot"></span><div>当前<b>没有</b>触发项：持仓未到止损/止盈价，候选未到建仓/加仓价，按纪律持有 / 等待即可。</div></div>';
+    else al.forEach(a => { html += '<div class="alert ' + a.lv + '"><span class="dot"></span><div>' + esc(a.text) + '</div></div>'; });
+    html += '</div>';
+
+    // 候选
+    html += '<div class="sec-title"><h2>本月候选 · 4 只</h2><span class="hint">三关过滤后 · 2026-12-01 截面</span></div>';
+    B.candidates.forEach(c => {
+      const px = price(c.code), q = quoteInfo(c.code);
+      const chg = q ? q.pct : null;
+      const adv = adviceOf(c, px);
+      const vsSig = px ? (px / c.signal - 1) * 100 : null;
+      const hitHtml = c.orders.map(o => {
+        const st = orderStateOf(o, px);
+        return '<span class="' + (st.hit || st.done ? "on" : "") + '">' + o.kind + ' ' + o.op + num(o.trigger) + '</span>';
+      }).join("");
+      html += '<div class="card cand">' +
+        '<div class="cand-h">' +
+          '<div>' +
+            '<div><span class="cand-name">' + esc(c.name) + '</span><span class="cand-code">' + esc(c.ts) + '</span></div>' +
+            '<div class="cand-tags">' +
+              '<span class="pill ' + (c.role === "核心" ? "red" : (c.role === "次要" ? "blue" : "green")) + '">' + esc(c.role) + '</span>' +
+              '<span class="pill violet">预期差 ' + esc(c.gap) + '</span>' +
+              '<span class="pill gray">PE ' + num(c.pe, 1) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cand-px"><div class="p num ' + cls(chg) + '">' + num(px) + '</div>' +
+            '<div class="c num ' + cls(chg) + '">' + (chg == null ? "" : pct(chg)) + '</div></div>' +
+        '</div>' +
+        '<div class="cand-mid">' +
+          '<span class="kv">信号价<b>' + num(c.signal) + '</b></span>' +
+          '<span class="kv">较信号<b class="' + cls(vsSig) + '">' + pct(vsSig) + '</b></span>' +
+          '<span class="kv">目标<b>' + c.plan.targetPct + '%</b></span>' +
+          '<span class="kv">股数<b>' + c.plan.totalShares + '</b></span>' +
+        '</div>' +
+        '<div class="cand-line ' + (adv.lv === "ok" ? "" : adv.lv) + '">' + adv.msg + '</div>' +
+        '<div class="omin">' + hitHtml + '</div>' +
+        '<details class="exp"><summary>未来逻辑 · 预期差 · 风险 · 仓位</summary><div class="exp-body">' +
+          '<div class="row"><span class="k">未来逻辑</span>' + esc(c.logic) + '</div>' +
+          '<div class="row"><span class="k">预期差</span>' + esc(c.gapDetail) + '</div>' +
+          '<div class="row"><span class="k">风险</span>' + esc(c.risk) + '</div>' +
+          '<div class="row"><span class="k">仓位</span>目标 ' + c.plan.targetPct + '% 共 ' + c.plan.totalShares + ' 股（首批 ' + c.plan.first + ' · 二批 ' + c.plan.add + '），买入区间 ' + num(c.plan.range[0]) + '–' + num(c.plan.range[1]) + '，超上限不追。</div>' +
+        '</div></details>' +
+      '</div>';
+    });
+    $("#tab-overview").innerHTML = html;
+  }
+
+  function renderOrders() {
+    let html = '<div class="sec-title"><h2>条件单参数</h2><span class="hint">现价触碰即高亮 · 有效期以券商为准</span></div>';
+    B.candidates.forEach(c => {
+      const px = price(c.code);
+      html += '<div class="card">' +
+        '<div class="cand-h" style="margin-bottom:9px"><div><span class="cand-name" style="font-size:15px">' + esc(c.name) + '</span><span class="cand-code">' + esc(c.ts) + '</span></div>' +
+        '<div class="cand-px"><div class="p num" style="font-size:17px">' + num(px) + '</div></div></div><div class="otable">';
+      c.orders.forEach(o => {
+        const st = orderStateOf(o, px);
+        const g = gapText(o, px);
+        html += '<div class="orow' + (st.hit ? " hit" : "") + (st.gold ? " gold-hit" : "") + '">' +
+          '<div class="l1"><div class="k">' + o.kind + '<span class="trig">' + o.op + ' ' + num(o.trigger) + '</span></div><span class="' + st.cls + '">' + st.text + '</span></div>' +
+          '<div class="l2"><span>数量 ' + (typeof o.qty === "number" ? o.qty + " 股" : o.qty) + ' · 有效 ' + o.valid + '</span><span>' + esc(g) + '</span></div>' +
+          '<div class="l2"><span class="note">' + esc(o.note) + '</span>' +
+          '<button class="markbtn' + (st.done ? " filled" : "") + '" data-mark="' + o.id + '">' + (st.done ? "已成交 ✓" : "标记成交") + '</button></div>' +
+        '</div>';
+      });
+      html += '</div></div>';
+    });
+    html += '<div class="card tight"><div class="dim" style="font-size:11.5px;line-height:1.6">三层防护：① 条件单管纯价格触发（建仓 / 加仓 / 止损 / 止盈）；② 每周诊断命令看信号是否降级；③ 每月重跑模型重估预期差与基本面。触发价按参考建仓均价推算，<b>成交后按你的实际成交均价重算止损止盈</b>。</div></div>';
+    $("#tab-orders").innerHTML = html;
+  }
+
+  function renderPositions() {
+    const hs = holdings();
+    const t = totals();
+    let html = '<div class="card">' +
+      '<div class="sec-title" style="margin:0 0 8px"><h2>现金</h2><span class="hint">可编辑 · 保存于本机</span></div>' +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        '<input id="cashInput" type="number" inputmode="decimal" step="100" value="' + esc(cash) + '" style="flex:1">' +
+        '<button class="btn ghost" id="saveCash">保存</button>' +
+      '</div>' +
+      '<div class="dim" style="font-size:11px;margin-top:6px">口径：' + esc(B.account.asOf || "") + ' 可用现金 ' + money(B.account.cash) + ' 元' + (B.account.note ? '（' + esc(B.account.note) + '）' : '') + '；本机修改仅保存在本机</div>' +
+    '</div>';
+
+    html += '<div class="sec-title"><h2>持仓</h2><span class="hint">现价实时 · 涨红跌绿</span></div>';
+    hs.forEach(h => {
+      const px = h.px || h.cost;
+      const pnl = (px - h.cost) * h.shares, p = (px / h.cost - 1) * 100;
+      const stopRef = h.cost * 0.92, tpRef = h.cost * 1.25;
+      html += '<div class="card" style="padding:12px">' +
+        '<div class="cand-h"><div><span class="cand-name" style="font-size:15px">' + esc(h.name) + '</span>' +
+          '<span class="cand-code">' + esc(h.code.toUpperCase()) + '</span>' +
+          '<div class="cand-tags"><span class="pill ' + (h.isFill ? "blue" : "violet") + '">' + esc(h.kind) + '</span>' +
+          '<span class="pill gray">' + h.shares + ' 股 · 成本 ' + num(h.cost, 3) + '</span>' +
+          (h.date ? '<span class="pill gray">' + esc(h.date) + ' 成交</span>' : '') + '</div></div>' +
+          '<div class="cand-px"><div class="p num ' + cls(p) + '">' + num(px) + '</div><div class="c num ' + cls(p) + '">' + pct(p) + '</div></div></div>' +
+        '<div class="cand-mid"><span class="kv">市值<b>' + money(h.shares * px) + '</b></span>' +
+          '<span class="kv">浮盈<b class="' + cls(pnl) + '">' + (pnl >= 0 ? "+" : "") + money2(pnl) + '</b></span>' +
+          (h.kind === "长期底仓"
+            ? '<span class="kv">底仓<b>不设止损</b></span>'
+            : '<span class="kv">止损 −8%<b class="num">' + num(stopRef) + '</b></span><span class="kv">止盈 +25%<b class="num">' + num(tpRef) + '</b></span>') + '</div>' +
+        (h.note ? '<div class="cand-line" style="margin-top:8px;background:rgba(155,140,255,.08);border-color:rgba(155,140,255,.25);color:#d5ceff">' + esc(h.note) + '</div>' : '') +
+        (h.ids && h.ids.length ? '<div style="margin-top:8px;text-align:right">' + h.ids.map(id => '<button class="markbtn" data-del-fill="' + id + '">删除本机记录</button>').join(" ") + '</div>' : '') +
+      '</div>';
+    });
+
+    // add fill
+    const seen = {};
+    let opts = "";
+    B.candidates.forEach(c => { seen[c.code] = 1; opts += '<option value="' + c.code + '">' + esc(c.name) + '</option>'; });
+    (B.account.basePositions || []).forEach(p => { if (!seen[p.code]) { seen[p.code] = 1; opts += '<option value="' + p.code + '">' + esc(p.name) + '</option>'; } });
+    html += '<div class="card">' +
+      '<div class="sec-title" style="margin:0 0 2px"><h2>记录一笔成交</h2><span class="hint">自动扣/加现金 · 自动标条件单 · 仅存本机</span></div>' +
+      '<div class="form-row"><select id="fCode">' + opts + '</select>' +
+      '<input id="fShares" type="number" inputmode="numeric" placeholder="股数（100倍数）">' +
+      '<input id="fCost" type="number" inputmode="decimal" step="0.001" placeholder="摊薄成本/成交价（含费）"></div>' +
+      '<div class="form-row2" style="grid-template-columns:1fr 1.25fr 1fr"><select id="fSide"><option value="BUY">买入</option><option value="SELL">卖出</option></select><input id="fDate" type="date">' +
+      '<button class="btn primary" id="addFill">保存</button></div>' +
+      '<div class="dim" style="font-size:11px;margin-top:6px">保存后：<b>买入</b>自动按「股数×摊薄成本」扣现金，并把该股未成交的「建仓/加仓」条件单标为已成交；<b>卖出</b>自动加回现金，并把「止损/止盈」条件单标为已成交。成本请填券商<b>摊薄成本</b>（已含手续费）。删除本机记录会同步冲回现金，但不会自动取消条件单标记。</div>' +
+    '</div>';
+
+    html += '<div class="card tight" style="display:flex;justify-content:space-between;gap:8px">' +
+      '<div><div class="dim" style="font-size:11px">总市值</div><div class="num" style="font-weight:700">¥' + money(t.mv) + '</div></div>' +
+      '<div><div class="dim" style="font-size:11px">现金</div><div class="num" style="font-weight:700">¥' + money(t.cash) + '</div></div>' +
+      '<div><div class="dim" style="font-size:11px">总资产</div><div class="num" style="font-weight:700">¥' + money(t.total) + '</div></div>' +
+      '<div><div class="dim" style="font-size:11px">浮动盈亏</div><div class="num ' + cls(t.pnl) + '" style="font-weight:700">' + (t.pnl >= 0 ? "+" : "") + money(t.pnl) + '</div></div>' +
+    '</div>';
+    $("#tab-positions").innerHTML = html;
+  }
+
+  function snapshotText() {
+    const t = totals();
+    const today = new Date();
+    const ds = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+    let s = "【选股看板快照 " + ds + "】\n";
+    s += "总资产 ¥" + money(t.total) + "｜现金 ¥" + money(t.cash) + "｜持仓市值 ¥" + money(t.mv) + "｜浮盈 " + (t.pnl >= 0 ? "+" : "") + money(t.pnl) + "\n";
+    const tp = todayPnl();
+    if (tp) s += "今日盈亏 " + (tp.pnl >= 0 ? "+" : "") + money2(tp.pnl) + "（" + pct(tp.rate) + "）\n";
+    s += "行情：" + (qState === "live" ? "实时 " + qTime : "收盘 " + B.meta.dataThrough) + "\n";
+    s += "候选：\n";
+    B.candidates.forEach(c => {
+      const px = price(c.code);
+      s += "- " + c.name + "(" + c.code.slice(2) + ") 现价 " + num(px) + " / 信号价 " + num(c.signal) +
+        " / 建仓 " + num(c.orders[0].trigger) + " / 止损 " + num(c.orders[2].trigger) + " / 止盈 " + num(c.orders[3].trigger) + "\n";
+    });
+    const bh = holdings().map(h => h.name + " " + h.shares + "股 成本" + num(h.cost, 3) + " 现价" + num(price(h.code)));
+    s += "持仓：" + bh.join("；") + "\n";
+    s += "触发项：" + (allAlerts().map(a => a.text).join("；") || "无");
+    if (B.vport) {
+      const vs = vportStats();
+      s += "\n模型虚拟仓（周度调仓）：净值 " + num(vs.nav) + "（" + pct(vs.pnlPct) + "），持有 " + B.vport.positions.length + " 只，运行日 " + B.vport.lastRun;
+    }
+    return s;
+  }
+
+  function vportStats() {
+    const v = B.vport; if (!v) return null;
+    let mv = 0, cost = 0;
+    v.positions.forEach(p => { const px = price(p.code) || p.cost; mv += p.shares * px; cost += p.shares * p.cost; });
+    const nav = v.cash + mv, pnl = nav - v.initial;
+    return { nav: nav, mv: mv, cost: cost, pnl: pnl, pnlPct: pnl / v.initial * 100 };
+  }
+
+  function renderVport() {
+    const v = B.vport;
+    if (!v) { $("#tab-vport").innerHTML = '<div class="card"><div class="dim">暂无虚拟仓数据</div></div>'; return; }
+    const st = vportStats();
+    let html = "";
+
+    html += '<div class="card asset">' +
+      '<div class="lbl">模型模拟仓净值 · 虚拟积分（非真实账户）</div>' +
+      '<div class="big num">' + money2(st.nav) + '</div>' +
+      '<div class="lbl">累计盈亏 <span class="num ' + cls(st.pnl) + '">' + (st.pnl >= 0 ? "+" : "") + num(st.pnl, 2) + '（' + pct(st.pnlPct) + '）</span>　·　初始 ' + money(v.initial) + '</div>' +
+      '<div class="row">' +
+        '<div class="cell"><div class="k">现金</div><div class="v num">' + money(v.cash) + '</div></div>' +
+        '<div class="cell"><div class="k">持仓市值</div><div class="v num">' + money(st.mv) + '</div></div>' +
+        '<div class="cell"><div class="k">持仓数</div><div class="v num">' + v.positions.length + ' 只</div></div>' +
+      '</div></div>';
+
+    html += '<div class="card tight"><div class="vp-note">' +
+      '运行日 <b>' + esc(v.lastRun) + '</b> · 信号截面 <b>' + esc(v.signalDate) + '</b>' +
+      (v.period ? ' · 调仓周期 <b>' + (v.period === "W" ? '周度（W）' : esc(v.period)) + '</b>' : '') +
+      (v.cycle ? ' · 第 ' + v.cycle + ' 次运行' : '') + '<br>' +
+      (qState === "live" ? '持仓市值按<b>实时行情</b>重算（每 30 秒刷新）' : '行情未取到，市值暂按<b>建仓价</b>估算') +
+      '；每周六自动化按周线信号调仓后写入本页，AI/手动干预单也会即时写入（来源单独标注）。' +
+      '</div></div>';
+
+    html += '<div class="sec-title"><h2>虚拟仓持仓 · ' + v.positions.length + ' 只</h2><span class="hint">按市值排序 · 涨红跌绿</span></div><div class="otable">';
+    v.positions.slice().sort((a, b) => b.shares * b.cost - a.shares * a.cost).forEach(p => {
+      const px = price(p.code) || p.cost;
+      const pnlP = (px / p.cost - 1) * 100;
+      html += '<div class="vp-row">' +
+        '<div><div class="nm">' + esc(p.name) + '<span class="cand-code">' + esc(p.ts) + '</span></div>' +
+        '<div class="sub">' + p.shares + ' 股 · 成本 ' + num(p.cost) + (p.score ? ' · 建仓分 ' + p.score : '') + '</div>' +
+        '<div class="sub">' + esc((p.signals || []).join(' / ')) + '</div></div>' +
+        '<div class="rt"><div class="p ' + cls(pnlP) + '">' + num(px) + '</div>' +
+        '<div class="sub num ' + cls(pnlP) + '">' + pct(pnlP) + '</div>' +
+        '<div class="sub num">市值 ' + money(p.shares * px) + '</div></div></div>';
+    });
+    html += '</div>';
+
+    html += '<details class="card"><summary style="cursor:pointer;font-size:13px;font-weight:700;list-style:none">历史交易（' + v.trades.length + ' 笔）<span class="dim" style="font-weight:400;font-size:11px"> › 点开</span></summary><div style="margin-top:6px">';
+    v.trades.slice().reverse().forEach(t => {
+      const src = t.source && t.source !== "rule" ? '<span class="pill gold">' + esc(t.source) + '</span>' : '';
+      html += '<div class="vp-trade"><div class="l1"><b>' + esc(t.name) + '</b>' +
+        '<span class="pill ' + (t.action === "BUY" ? "red" : "green") + '">' + esc(t.action === "BUY" ? "买入" : t.action === "SELL" ? "卖出" : t.action) + '</span>' + src +
+        '<span class="dim">' + esc(t.date) + '</span>' +
+        '<span style="margin-left:auto">' + t.shares + ' 股 @ ' + num(t.price) + '</span></div>' +
+        '<div>' + esc(t.reason) + '</div></div>';
+    });
+    html += '</div></details>';
+
+    if (v.equityHistory && v.equityHistory.length > 1) {
+      html += '<div class="sec-title"><h2>净值历史</h2><span class="hint">每次运行的账户快照</span></div><div class="card">';
+      v.equityHistory.forEach(e => {
+        html += '<div class="vp-trade"><div class="l1"><b>净值 ' + money2(e.equity) + '</b><span class="dim">' + esc(e.date) + ' · 截面 ' + esc(e.signalDate) + '</span>' +
+          '<span style="margin-left:auto" class="dim">现金 ' + money(e.cash) + ' · 持仓 ' + e.n + ' 只</span></div></div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="card tight"><div class="vp-note">' +
+      '<b>规则摘要</b><br>' +
+      '· 调仓节奏：<b>周度</b> —— 每周六自动化同步数据 → 重导 feat_W.csv → run --period W，按最新周线截面调仓<br>' +
+      '· 买入：模型分 ≥78，按分数加权分配，单票 ≤15%、总仓位 ≤90%<br>' +
+      '· 卖出：C-追高陷阱 / 浮亏 ≤−8% 硬止损 / 浮盈 ≥25% 追踪止盈 / 信号降为 AVOID<br>' +
+      '· 干预：AI/手动干预单（order 命令写入）来源标为「AI干预 / 手动」，与规则单分开统计<br>' +
+      '· 成本：佣金万三、卖出加印花税千一，单笔最低 5 元，100 股整数倍<br>' +
+      '· 这是模拟盘（虚拟积分），不代表真实收益；仅供研究，不构成投资建议。' +
+      '</div></div>';
+
+    $("#tab-vport").innerHTML = html;
+  }
+
+  function renderAdvice() {
+    let html = '<div class="sec-title" style="margin-top:2px"><h2>按纪律的机械判定</h2><span class="hint">规则引擎 · 实时价计算</span></div>';
+    B.candidates.forEach(c => {
+      const px = price(c.code), adv = adviceOf(c, px);
+      html += '<div class="card advice" style="padding:11px 12px">' +
+        '<div class="t"><span>' + esc(c.name) + '</span><span class="cand-code">' + esc(c.ts) + '</span>' +
+        '<span class="pill ' + (adv.lv === "danger" ? "red" : adv.lv === "warn" ? "gold" : adv.hold ? "violet" : adv.lv === "hot" ? "red" : "gray") + '" style="margin-left:auto">' + (adv.lv === "danger" ? "危险" : adv.lv === "warn" ? "止盈" : adv.hold ? (adv.lv === "hot" ? "加仓" : "持有") : adv.lv === "hot" ? "到价" : "等待") + '</span></div>' +
+        '<div class="msg">' + adv.msg + '</div></div>';
+    });
+    // 中兴
+    const zx = B.account.basePositions.find(p => p.code === "sz000063"), zxp = zx ? price(zx.code) : null;
+    if (zx && zxp) {
+      const p = (zxp / zx.cost - 1) * 100;
+      html += '<div class="card advice" style="padding:11px 12px"><div class="t"><span>中兴通讯</span><span class="cand-code">000063.SZ · 长期底仓</span>' +
+        '<span class="pill violet" style="margin-left:auto">底仓不动</span></div>' +
+        '<div class="msg">现价 ' + num(zxp) + '，成本 ' + num(zx.cost, 3) + '，浮动 <b class="' + cls(p) + '">' + pct(p) + '</b>。<br>' + esc(zx.note) + '</div></div>';
+    }
+
+    html += '<div class="card"><div class="sec-title" style="margin:0 0 6px"><h2>想听更细的建议？</h2><span class="hint">复制快照 → 回 WorkBuddy 粘贴</span></div>' +
+      '<div class="dim" style="font-size:12px">本页的判定是纯规则计算（到价 / 触发 / 不追）。要结合财报、预期差、盘中情绪聊「要不要卖」「能不能补」，把当前快照复制到 WorkBuddy 对话里问我。</div>' +
+      '<div class="copybar"><button class="btn primary" id="copySnap">复制当前快照</button><button class="btn ghost" id="refreshBtn2">刷新行情</button></div></div>';
+
+    html += '<div class="sec-title"><h2>卖出纪律（触发即执行）</h2></div><div class="card rules">';
+    B.rules.forEach(r => { html += '<div class="r"><div class="rk">' + esc(r.k) + '</div><div class="rv">' + esc(r.v) + '</div></div>'; });
+    html += '</div>';
+
+    html += '<div class="sec-title"><h2>诊断 / 报告时间线</h2><span class="hint">周诊断每周六</span></div><div class="card"><div class="tl">';
+    B.timeline.forEach(t => {
+      html += '<div class="tlitem"><div class="d">' + esc(t.date) + ' · ' + esc(t.tag) + '</div><div class="tt">' + esc(t.title) + '</div><div class="tx">' + esc(t.text) + '</div></div>';
+    });
+    html += '</div></div>';
+
+    html += '<details class="card"><summary style="cursor:pointer;font-size:13px;font-weight:700;list-style:none">被剔除标的跟踪（' + B.rejected.length + ' 只）<span class="dim" style="font-weight:400;font-size:11px"> › 点开</span></summary><div style="margin-top:8px">';
+    B.rejected.forEach(r => {
+      html += '<div class="rej"><div class="nm">' + esc(r.name) + '<div style="font-weight:400;color:var(--dim);font-size:10.5px">' + esc(r.code) + '</div></div><div class="rs">' + esc(r.reason) + '</div><div class="pe">' + esc(r.pe) + '</div></div>';
+    });
+    html += '</div></details>';
+
+    html += '<div class="card tight"><div class="dim" style="font-size:11.5px;line-height:1.6">免责声明：本应用仅供个人研究，不构成投资建议。数据来自月度选股模型与公开行情接口，可能延迟或有误。所有挂单、买卖由你在券商 App 自行确认，本应用不代下单。</div></div>';
+    $("#tab-advice").innerHTML = html;
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderOverview(); renderOrders(); renderPositions(); renderVport(); renderAdvice();
+    bindDynamic();
+  }
+
+  function toast(msg) {
+    const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1600);
+  }
+
+  function bindDynamic() {
+    // mark order buttons
+    $$("[data-mark]").forEach(b => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-mark");
+      if (orderMarks[id]) delete orderMarks[id]; else orderMarks[id] = true;
+      store.set(LS_ORDERS, orderMarks);
+      renderAll();
+    }));
+    // delete fill
+    $$("[data-del-fill]").forEach(b => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-del-fill");
+      const rm = fills.find(f => String(f.id) === String(id));
+      if (rm) {
+        if (rm.side === "SELL") cash -= rm.shares * rm.cost; else cash += rm.shares * rm.cost;
+        store.set(LS_CASH, cash);
+      }
+      fills = fills.filter(f => String(f.id) !== String(id));
+      store.set(LS_FILLS, fills);
+      renderAll(); toast(rm ? "已删除并冲回现金" : "已删除");
+    }));
+    // cash
+    const sc = $("#saveCash");
+    if (sc) sc.addEventListener("click", () => {
+      const v = parseFloat($("#cashInput").value);
+      if (isNaN(v) || v < 0) { toast("请输入有效金额"); return; }
+      cash = v; store.set(LS_CASH, cash); renderAll(); toast("现金已更新");
+    });
+    // add fill
+    const af = $("#addFill");
+    if (af) af.addEventListener("click", () => {
+      const code = $("#fCode").value;
+      const side = ($("#fSide") && $("#fSide").value) || "BUY";
+      const shares = parseInt($("#fShares").value, 10);
+      const cost = parseFloat($("#fCost").value);
+      const date = $("#fDate").value || todayStr();
+      if (!shares || shares <= 0 || !cost || cost <= 0) { toast("请填股数与摊薄成本"); return; }
+      const c = B.candidates.find(x => x.code === code);
+      const p0 = (B.account.basePositions || []).find(x => x.code === code);
+      const nm = c ? c.name : (p0 ? p0.name : code);
+      if (side === "SELL") {
+        const held = heldOf(code);
+        if (!held || held.shares < shares) { toast("卖出股数超过持仓（现持 " + (held ? held.shares : 0) + " 股）"); return; }
+        fills.push({ id: Date.now(), code: code, name: nm, shares: shares, cost: cost, date: date, side: "SELL" });
+        cash += shares * cost; store.set(LS_CASH, cash);
+        const mk = autoMarkOrder(code, "SELL", cost);
+        store.set(LS_FILLS, fills); renderAll();
+        toast("已记录卖出 " + nm + " " + shares + " 股，现金 +" + money2(shares * cost) + (mk ? "，条件单「" + mk.kind + "」已标成交" : ""));
+        return;
+      }
+      const dupBase = (B.account.basePositions || []).some(x => x.fromFill && x.code === code && x.shares === shares && Math.abs(x.cost - cost) < 0.02);
+      if (dupBase) { toast("该笔已在数据里登记，无需重复记录"); return; }
+      fills.push({ id: Date.now(), code: code, name: nm, shares: shares, cost: cost, date: date, side: "BUY" });
+      cash -= shares * cost; store.set(LS_CASH, cash);
+      const mk = autoMarkOrder(code, "BUY", cost);
+      store.set(LS_FILLS, fills); renderAll();
+      toast("已记录买入 " + nm + " " + shares + " 股，现金 −" + money2(shares * cost) + (mk ? "，条件单「" + mk.kind + "」已标成交" : ""));
+    });
+    // copy snapshot
+    const cs = $("#copySnap");
+    if (cs) cs.addEventListener("click", async () => {
+      const txt = snapshotText();
+      try { await navigator.clipboard.writeText(txt); toast("已复制，去 WorkBuddy 粘贴给我"); }
+      catch (e) {
+        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
+        ta.select(); try { document.execCommand("copy"); toast("已复制"); } catch (e2) { toast("复制失败"); }
+        document.body.removeChild(ta);
+      }
+    });
+    const rb2 = $("#refreshBtn2");
+    if (rb2) rb2.addEventListener("click", fetchQuotes);
+  }
+
+  // ---------- boot ----------
+  document.addEventListener("click", e => {
+    const tb = e.target.closest(".tabbtn");
+    if (!tb) return;
+    $$(".tabbtn").forEach(b => b.classList.toggle("active", b === tb));
+    $$(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + tb.dataset.tab));
+    window.scrollTo({ top: 0 });
+  });
+  $("#refreshBtn").addEventListener("click", fetchQuotes);
+
+  renderAll();
+  fetchQuotes();
+  setInterval(fetchQuotes, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchQuotes(); });
+})();
+</script>
+</body>
+</html>
